@@ -1,0 +1,19 @@
+services:
+	- App\Core\RouterFactory::createRouter
+
+	- App\Model\Auth\TokenAuthenticator
+	- App\Model\Users\UserRepository
+
+	- App\Model\Orders\OrderRepository
+	- App\Model\Orders\OrderService
+	- App\Model\Orders\OrderValidator
+	- App\Model\Orders\OrderNumberGenerator
+	- App\Model\Orders\OrderStatusHooks
+
+	- App\Model\Dashboard\DashboardStats
+	- App\Model\Reminders\OverdueReminder
+
+	- App\Model\Mail\MailSender(
+		templateDir: %appDir%/../templates/mail
+		from: 'Evidence zakázek <zakazky@mcrai.example>'
+	)

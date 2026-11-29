@@ -1,0 +1,58 @@
+<h1>Faktury</h1>
+
+<div class="filters">
+  <label>
+    Klient
+    <select [(ngModel)]="client" (change)="load()">
+      <option value="">Všichni</option>
+      <option *ngFor="let c of clients" [value]="c.id">{{ c.name }}</option>
+    </select>
+  </label>
+  <label>
+    Zaplaceno
+    <select [(ngModel)]="paid" (change)="load()">
+      <option value="">Vše</option>
+      <option value="1">Zaplacené</option>
+      <option value="0">Nezaplacené</option>
+    </select>
+  </label>
+</div>
+
+<p class="error" *ngIf="error">{{ error }}</p>
+<p class="muted" *ngIf="loading">Načítám…</p>
+
+<table class="table" *ngIf="!loading && invoices.length > 0">
+  <thead>
+    <tr>
+      <th>Číslo</th>
+      <th>Klient</th>
+      <th>Zakázka</th>
+      <th>Vystaveno</th>
+      <th>Splatnost</th>
+      <th class="num">Částka</th>
+      <th>Zaplaceno</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let inv of invoices" [ngClass]="{ overdue: inv.overdue == 1 }">
+      <td>{{ inv.number }}</td>
+      <td>{{ inv.client }}</td>
+      <td>{{ inv.order_number }}</td>
+      <td>{{ date(inv.issued_on) }}</td>
+      <td>{{ date(inv.due_on) }}</td>
+      <td class="num">{{ inv.amount_text }}</td>
+      <td>{{ inv.paid == 1 ? 'ano' : 'ne' }}</td>
+      <td><button type="button" class="btn small" (click)="print(inv)">Tisk</button></td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="5">Celkem (nezaplaceno {{ unpaid }})</td>
+      <td class="num">{{ total }}</td>
+      <td colspan="2"></td>
+    </tr>
+  </tfoot>
+</table>
+
+<p class="muted" *ngIf="!loading && invoices.length == 0">Žádné faktury.</p>

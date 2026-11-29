@@ -1,0 +1,75 @@
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+  <a routerLink="/orders">← Zpět na seznam</a>
+}
+
+@if (order(); as o) {
+  <div class="page-header">
+    <h1>{{ o.number }} – {{ o.title }}</h1>
+    <a class="btn primary" [routerLink]="['/orders', o.id, 'edit']">Upravit</a>
+  </div>
+
+  <div class="detail-grid">
+    <section class="card">
+      <dl class="props">
+        <dt>Klient</dt>
+        <dd>{{ o.client?.name }}</dd>
+        <dt>Odpovídá</dt>
+        <dd>{{ o.assignee?.name ?? '–' }}</dd>
+        <dt>Stav</dt>
+        <dd>
+          <span class="status status-{{ o.status }}">{{ statusLabel(o.status) }}</span>
+        </dd>
+        <dt>Termín</dt>
+        <dd>
+          {{ o.dueDate ?? '–' }}
+          @if (isOverdue(o)) {
+            <span class="badge danger">po termínu</span>
+          }
+        </dd>
+        <dt>Cena</dt>
+        <dd>{{ formatPrice(o.price) }}</dd>
+        <dt>Vytvořeno</dt>
+        <dd>{{ formatDateTime(o.createdAt) }}</dd>
+        <dt>Upraveno</dt>
+        <dd>{{ formatDateTime(o.updatedAt) }}</dd>
+        @if (o.completedAt) {
+          <dt>Dokončeno</dt>
+          <dd>{{ formatDateTime(o.completedAt) }}</dd>
+        }
+      </dl>
+      @if (o.description) {
+        <h2>Popis</h2>
+        <p class="pre">{{ o.description }}</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Poznámky</h2>
+      <form class="note-form" (ngSubmit)="addNote()">
+        <textarea
+          name="noteText"
+          rows="3"
+          [(ngModel)]="noteText"
+          placeholder="Nová poznámka"
+        ></textarea>
+        @if (noteError()) {
+          <p class="error">{{ noteError() }}</p>
+        }
+        <button type="submit" class="btn">Přidat poznámku</button>
+      </form>
+      <ul class="notes">
+        @for (note of notes(); track note.id) {
+          <li>
+            <div class="muted">{{ note.author?.name }} · {{ formatDateTime(note.createdAt) }}</div>
+            <div class="pre">{{ note.text }}</div>
+          </li>
+        } @empty {
+          <li class="muted">Zatím žádné poznámky.</li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <a routerLink="/orders">← Zpět na seznam</a>
+}

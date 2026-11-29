@@ -1,0 +1,91 @@
+<div class="page-header">
+  <h1>Zakázky</h1>
+  <a class="btn primary" routerLink="/orders/new">Nová zakázka</a>
+</div>
+
+<form class="filters" (ngSubmit)="applyFilter()">
+  <label>
+    Hledat
+    <input name="q" [(ngModel)]="searchText" placeholder="Číslo nebo název" />
+  </label>
+  <label>
+    Klient
+    <select name="clientId" [(ngModel)]="clientId">
+      <option [ngValue]="null">Všichni klienti</option>
+      @for (client of clients(); track client.id) {
+        <option [ngValue]="client.id">{{ client.name }}</option>
+      }
+    </select>
+  </label>
+  <label class="checkbox">
+    <input type="checkbox" name="onlyMine" [(ngModel)]="onlyMine" />
+    Jen moje
+  </label>
+  <button type="submit" class="btn">Filtrovat</button>
+  <button type="button" class="btn link" (click)="resetFilter()">Zrušit filtr</button>
+</form>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+<table class="table" [class.loading]="loading()">
+  <thead>
+    <tr>
+      <th>Číslo</th>
+      <th>Název</th>
+      <th>Klient</th>
+      <th>Odpovídá</th>
+      <th>Stav</th>
+      <th>Termín</th>
+      <th class="num">Cena</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (order of orders(); track order.id) {
+      <tr [class.overdue]="isOverdue(order)">
+        <td>
+          <a [routerLink]="['/orders', order.id]">{{ order.number }}</a>
+        </td>
+        <td>{{ order.title }}</td>
+        <td>{{ order.client?.name }}</td>
+        <td>{{ order.assignee?.name ?? '–' }}</td>
+        <td>
+          <span class="status status-{{ order.status }}">{{ statusLabel(order.status) }}</span>
+        </td>
+        <td>
+          {{ formatDate(order.dueDate) }}
+          @if (isOverdue(order)) {
+            <span class="badge danger">po termínu</span>
+          }
+        </td>
+        <td class="num">{{ formatPrice(order.price) }}</td>
+      </tr>
+    } @empty {
+      @if (!loading()) {
+        <tr>
+          <td colspan="7" class="muted">Žádné zakázky neodpovídají filtru.</td>
+        </tr>
+      }
+    }
+  </tbody>
+</table>
+
+@if (result(); as r) {
+  <div class="list-footer">
+    <app-pagination
+      [page]="r.page"
+      [pages]="r.pages"
+      [total]="r.total"
+      (pageChange)="changePage($event)"
+    />
+    <label>
+      Na stránku
+      <select [ngModel]="r.perPage" (ngModelChange)="changePerPage($event)" name="perPage">
+        @for (n of perPageOptions; track n) {
+          <option [ngValue]="n">{{ n }}</option>
+        }
+      </select>
+    </label>
+  </div>
+}

@@ -1,0 +1,9 @@
+# Lokální nastavení Docker Compose (porty apod.)
+.env
+
+# IDE a systém
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,79 @@
+SET NAMES utf8mb4;
+
+CREATE TABLE users (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	email VARCHAR(190) NOT NULL,
+	password VARCHAR(255) NOT NULL,
+	name VARCHAR(120) NOT NULL,
+	role ENUM('admin', 'user') NOT NULL DEFAULT 'user',
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (id),
+	UNIQUE KEY users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE api_tokens (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	user_id INT UNSIGNED NOT NULL,
+	token_hash CHAR(64) NOT NULL,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	expires_at DATETIME NOT NULL,
+	PRIMARY KEY (id),
+	UNIQUE KEY api_tokens_hash (token_hash),
+	CONSTRAINT api_tokens_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE clients (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	name VARCHAR(190) NOT NULL,
+	ico CHAR(8) NULL,
+	email VARCHAR(190) NULL,
+	phone VARCHAR(40) NULL,
+	address VARCHAR(255) NULL,
+	note TEXT NULL,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE orders (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	number VARCHAR(20) NOT NULL,
+	title VARCHAR(190) NOT NULL,
+	description TEXT NULL,
+	client_id INT UNSIGNED NOT NULL,
+	assigned_user_id INT UNSIGNED NULL,
+	status ENUM('new', 'in_progress', 'done', 'cancelled') NOT NULL DEFAULT 'new',
+	price DECIMAL(12, 2) NOT NULL DEFAULT 0,
+	due_date DATE NULL,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at DATETIME NULL,
+	completed_at DATETIME NULL,
+	PRIMARY KEY (id),
+	UNIQUE KEY orders_number (number),
+	CONSTRAINT orders_client FOREIGN KEY (client_id) REFERENCES clients (id),
+	CONSTRAINT orders_assigned_user FOREIGN KEY (assigned_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE order_notes (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	order_id INT UNSIGNED NOT NULL,
+	user_id INT UNSIGNED NOT NULL,
+	text TEXT NOT NULL,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (id),
+	CONSTRAINT order_notes_order FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE,
+	CONSTRAINT order_notes_user FOREIGN KEY (user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;
+
+CREATE TABLE invoices (
+	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+	number VARCHAR(20) NOT NULL,
+	client_id INT UNSIGNED NOT NULL,
+	order_id INT UNSIGNED NULL,
+	issued_on DATE NOT NULL,
+	due_on DATE NOT NULL,
+	amount DECIMAL(12, 2) NOT NULL,
+	paid TINYINT(1) NOT NULL DEFAULT 0,
+	note VARCHAR(255) NULL,
+	PRIMARY KEY (id),
+	KEY invoices_client (client_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_czech_ci;

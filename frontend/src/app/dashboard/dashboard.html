@@ -1,0 +1,28 @@
+<h1>Dobrý den, {{ auth.user()?.name }}</h1>
+
+@if (data(); as d) {
+  <div class="cards">
+    <a class="card stat" routerLink="/orders" [queryParams]="{ mine: 1 }">
+      <span class="stat-value">{{ d.myOpen }}</span>
+      <span class="stat-label">moje otevřené zakázky</span>
+    </a>
+    <div class="card stat danger">
+      <span class="stat-value">{{ d.overdue }}</span>
+      <span class="stat-label">zakázek po termínu</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-value">{{ d.byStatus.new }}</span>
+      <span class="stat-label">nových</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-value">{{ d.byStatus.in_progress }}</span>
+      <span class="stat-label">rozpracovaných</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-value">{{ formatAmount(d.openValue) }}</span>
+      <span class="stat-label">objem otevřených zakázek</span>
+    </div>
+  </div>
+} @else {
+  <p class="muted">Načítám přehled…</p>
+}

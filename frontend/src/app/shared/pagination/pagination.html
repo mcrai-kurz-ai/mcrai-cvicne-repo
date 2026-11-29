@@ -1,0 +1,32 @@
+@if (pages() > 0) {
+  <nav class="pagination" aria-label="Stránkování">
+    <button type="button" class="btn small" [disabled]="page() <= 1" (click)="goTo(page() - 1)">
+      ‹ Předchozí
+    </button>
+    @for (p of visiblePages(); track p) {
+      <button
+        type="button"
+        class="btn small"
+        [class.active]="p === page()"
+        [attr.aria-current]="p === page() ? 'page' : null"
+        (click)="goTo(p)"
+      >
+        {{ p }}
+      </button>
+    }
+    <button
+      type="button"
+      class="btn small"
+      [disabled]="page() >= pages()"
+      (click)="goTo(page() + 1)"
+    >
+      Další ›
+    </button>
+    <span class="muted">
+      Strana {{ page() }} z {{ pages() }}
+      @if (total() !== null) {
+        · celkem {{ total() }}
+      }
+    </span>
+  </nav>
+}

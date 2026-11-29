@@ -1,0 +1,91 @@
+<h1>{{ isEdit ? 'Upravit zakázku ' + (order()?.number ?? '') : 'Nová zakázka' }}</h1>
+
+<form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <label>
+    Název *
+    <input formControlName="title" />
+    @if (hasError('title', 'required')) {
+      <span class="error">Vyplňte název.</span>
+    }
+    @if (hasError('title', 'maxlength')) {
+      <span class="error">Název může mít nejvýše 190 znaků.</span>
+    }
+    @if (serverError('title'); as message) {
+      <span class="error">{{ message }}</span>
+    }
+  </label>
+
+  <label>
+    Klient *
+    <select formControlName="clientId">
+      <option [ngValue]="null">– vyberte –</option>
+      @for (client of clients(); track client.id) {
+        <option [ngValue]="client.id">{{ client.name }}</option>
+      }
+    </select>
+    @if (hasError('clientId', 'required')) {
+      <span class="error">Vyberte klienta.</span>
+    }
+    @if (serverError('clientId'); as message) {
+      <span class="error">{{ message }}</span>
+    }
+  </label>
+
+  <label>
+    Odpovědná osoba
+    <select formControlName="assigneeId">
+      <option [ngValue]="null">– nikdo –</option>
+      @for (user of users(); track user.id) {
+        <option [ngValue]="user.id">{{ user.name }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Stav
+    <select formControlName="status">
+      @for (status of statuses; track status.value) {
+        <option [ngValue]="status.value">{{ status.label }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Cena (Kč) *
+    <input type="number" min="0" step="0.01" formControlName="price" />
+    @if (hasError('price', 'required')) {
+      <span class="error">Vyplňte cenu.</span>
+    }
+    @if (hasError('price', 'min')) {
+      <span class="error">Cena nesmí být záporná.</span>
+    }
+    @if (serverError('price'); as message) {
+      <span class="error">{{ message }}</span>
+    }
+  </label>
+
+  <label>
+    Termín
+    <input type="date" formControlName="dueDate" />
+    @if (hasError('dueDate', 'notInPast')) {
+      <span class="error">Termín nesmí být v minulosti.</span>
+    }
+    @if (serverError('dueDate'); as message) {
+      <span class="error">{{ message }}</span>
+    }
+  </label>
+
+  <label>
+    Popis
+    <textarea rows="5" formControlName="description"></textarea>
+  </label>
+
+  @if (formError()) {
+    <p class="error">{{ formError() }}</p>
+  }
+
+  <div class="actions">
+    <button type="submit" class="btn primary" [disabled]="saving()">Uložit</button>
+    <a class="btn" [routerLink]="isEdit ? ['/orders', id()] : ['/orders']">Zrušit</a>
+  </div>
+</form>

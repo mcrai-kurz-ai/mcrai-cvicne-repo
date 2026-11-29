@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+	<meta charset="utf-8">
+	<title>Zakázky po termínu</title>
+</head>
+<body>
+	<p>Dobrý den, {$assigneeName},</p>
+
+	<p>tyto zakázky, za které odpovídáte, jsou po termínu:</p>
+
+	<table cellpadding="4">
+		<tr>
+			<th align="left">Číslo</th>
+			<th align="left">Název</th>
+			<th align="left">Klient</th>
+			<th align="left">Termín</th>
+		</tr>
+		<tr n:foreach="$orders as $order">
+			<td>{$order->number}</td>
+			<td>{$order->title}</td>
+			<td>{$order->client_name}</td>
+			<td>{$order->due_date|date:'j. n. Y'}</td>
+		</tr>
+	</table>
+
+	<p>Evidence zakázek McRAI</p>
+</body>
+</html>
