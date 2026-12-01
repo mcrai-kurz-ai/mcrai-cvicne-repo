@@ -24,8 +24,6 @@ final class RouterFactory
 		$router->add(new ApiRoute('api/orders/<id \d+>', 'Orders', ['GET' => 'detail', 'PUT' => 'update']));
 		$router->add(new ApiRoute('api/orders/<id \d+>/notes', 'Notes', ['GET' => 'list', 'POST' => 'create']));
 
-		$router->add(new ApiRoute('api/clients', 'Clients', ['GET' => 'list', 'POST' => 'create']));
-		$router->add(new ApiRoute('api/clients/<id \d+>', 'Clients', ['GET' => 'detail', 'PUT' => 'update']));
 
 		return $router;
 	}

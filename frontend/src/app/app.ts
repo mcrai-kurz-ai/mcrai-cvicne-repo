@@ -15,7 +15,6 @@ import { AuthService } from './core/auth.service';
             >Přehled</a
           >
           <a routerLink="/orders" routerLinkActive="active">Zakázky</a>
-          <a routerLink="/clients" routerLinkActive="active">Klienti</a>
           <a routerLink="/invoices" routerLinkActive="active">Faktury</a>
         </nav>
         <span class="user">{{ auth.user()?.name }}</span>
