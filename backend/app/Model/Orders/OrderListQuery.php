@@ -22,6 +22,9 @@ final class OrderListQuery
 		public readonly ?string $search = null,
 		public readonly ?int $clientId = null,
 		public readonly ?int $assignedUserId = null,
+		public readonly ?OrderStatus $status = null,
+		public readonly ?\DateTimeImmutable $createdFrom = null,
+		public readonly ?\DateTimeImmutable $createdTo = null,
 	) {
 	}
 
@@ -59,6 +62,30 @@ final class OrderListQuery
 			$errors['q'] = 'Hledaný text musí být řetězec.';
 		}
 
+		$status = $params['status'] ?? null;
+		if ($status === '') {
+			$status = null;
+		} elseif ($status !== null) {
+			$status = is_string($status) ? OrderStatus::tryFrom($status) : null;
+			if ($status === null) {
+				$errors['status'] = 'Stav musí být jedna z hodnot: ' . implode(', ', OrderStatus::values()) . '.';
+			}
+		}
+
+		$createdFrom = self::parseDate($params['createdFrom'] ?? null);
+		if ($createdFrom === false) {
+			$errors['createdFrom'] = 'Datum „vytvořeno od“ musí být platné datum ve formátu RRRR-MM-DD.';
+		}
+
+		$createdTo = self::parseDate($params['createdTo'] ?? null);
+		if ($createdTo === false) {
+			$errors['createdTo'] = 'Datum „vytvořeno do“ musí být platné datum ve formátu RRRR-MM-DD.';
+		}
+
+		if ($createdFrom && $createdTo && $createdFrom > $createdTo) {
+			$errors['createdFrom'] = 'Datum „vytvořeno od“ nesmí být později než datum „vytvořeno do“.';
+		}
+
 		if ($errors) {
 			throw new ValidationException($errors);
 		}
@@ -71,6 +98,9 @@ final class OrderListQuery
 			search: $search === '' ? null : $search,
 			clientId: $clientId ?: null,
 			assignedUserId: $assignedUserId ?: null,
+			status: $status,
+			createdFrom: $createdFrom ?: null,
+			createdTo: $createdTo ?: null,
 		);
 	}
 
@@ -93,5 +123,23 @@ final class OrderListQuery
 		}
 
 		return (int) $value;
+	}
+
+
+	/**
+	 * Datum ve formátu RRRR-MM-DD. Vrací null, když hodnota chybí, a false, když je neplatná.
+	 */
+	private static function parseDate(mixed $value): \DateTimeImmutable|false|null
+	{
+		if ($value === null || $value === '') {
+			return null;
+		}
+
+		if (!is_string($value)) {
+			return false;
+		}
+
+		$date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+		return $date !== false && $date->format('Y-m-d') === $value ? $date : false;
 	}
 }

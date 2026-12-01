@@ -6,7 +6,13 @@ import { catchError, of, switchMap, tap } from 'rxjs';
 import { ClientsService } from '../../clients/clients.service';
 import { AuthService } from '../../core/auth.service';
 import { Pagination } from '../../shared/pagination/pagination';
-import { Order, OrderListFilter, OrderListResponse, OrderStatus } from '../order.model';
+import {
+  ORDER_STATUSES,
+  Order,
+  OrderListFilter,
+  OrderListResponse,
+  OrderStatus,
+} from '../order.model';
 import { formatPrice, isOverdue } from '../order-utils';
 import { OrdersService } from '../orders.service';
 
@@ -38,6 +44,11 @@ export class OrderList {
   protected searchText = '';
   protected clientId: number | null = null;
   protected onlyMine = false;
+  protected status: OrderStatus | null = null;
+  protected createdFrom = '';
+  protected createdTo = '';
+
+  protected readonly statuses = ORDER_STATUSES;
 
   protected readonly clients = toSignal(
     this.clientsService.getAllClients().pipe(catchError(() => of([]))),
@@ -72,12 +83,19 @@ export class OrderList {
       this.clientId = clientId;
       this.onlyMine = mine;
       this.searchText = params.get('q') ?? '';
+      const status = params.get('status');
+      this.status = ORDER_STATUSES.find((s) => s === status) ?? null;
+      this.createdFrom = params.get('createdFrom') ?? '';
+      this.createdTo = params.get('createdTo') ?? '';
       this.filter.update((f) => ({
         ...f,
         page: Number(params.get('page')) || 1,
         q: this.searchText || undefined,
         clientId,
         assignedTo: mine ? (this.auth.user()?.id ?? null) : null,
+        status: this.status,
+        createdFrom: this.createdFrom || null,
+        createdTo: this.createdTo || null,
       }));
     });
   }
@@ -90,6 +108,9 @@ export class OrderList {
     this.searchText = '';
     this.clientId = null;
     this.onlyMine = false;
+    this.status = null;
+    this.createdFrom = '';
+    this.createdTo = '';
     this.navigate({ page: 1 });
   }
 
@@ -129,6 +150,9 @@ export class OrderList {
         q: this.searchText.trim() || null,
         clientId: this.clientId || null,
         mine: this.onlyMine ? 1 : null,
+        status: this.status,
+        createdFrom: this.createdFrom || null,
+        createdTo: this.createdTo || null,
       },
     });
   }

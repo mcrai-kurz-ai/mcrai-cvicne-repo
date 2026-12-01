@@ -92,7 +92,7 @@ Všechna volání kromě přihlášení vyžadují hlavičku `Authorization: Bea
 | GET | `/api/me` | přihlášený uživatel |
 | GET | `/api/dashboard` | souhrnná čísla pro úvodní stránku |
 | GET | `/api/users` | uživatelé (pro výběr odpovědné osoby) |
-| GET | `/api/orders` | seznam zakázek (`page`, `perPage`, `q`, `clientId`, `assignedTo`) |
+| GET | `/api/orders` | seznam zakázek (`page`, `perPage`, `q`, `clientId`, `assignedTo`, `status`, `createdFrom`, `createdTo`; data ve formátu `YYYY-MM-DD`, `createdTo` včetně celého dne) |
 | POST | `/api/orders` | nová zakázka |
 | GET | `/api/orders/{id}` | detail zakázky |
 | PUT | `/api/orders/{id}` | úprava zakázky (posílají se jen měněná pole) |
