@@ -1,0 +1,101 @@
+<div class="page-header">
+  <h1>Klienti</h1>
+  <button type="button" class="btn primary" (click)="newOne()">Nový klient</button>
+</div>
+
+@if (x) {
+  <form class="card form" (ngSubmit)="doIt()">
+    <h2>{{ x.id ? 'Upravit klienta' : 'Nový klient' }}</h2>
+    <label>
+      Název
+      <input name="name" [(ngModel)]="x.name" required />
+    </label>
+    <label>
+      IČO
+      <input name="ico" [(ngModel)]="x.ico" maxlength="8" />
+    </label>
+    <label>
+      E-mail
+      <input name="email" type="email" [(ngModel)]="x.email" />
+    </label>
+    <label>
+      Telefon
+      <input name="phone" [(ngModel)]="x.phone" />
+    </label>
+    <label>
+      Adresa
+      <input name="address" [(ngModel)]="x.address" />
+    </label>
+    <label>
+      Poznámka
+      <textarea name="note" rows="3" [(ngModel)]="x.note"></textarea>
+    </label>
+    @if (err) {
+      <p class="error">{{ err }}</p>
+    }
+    <div class="actions">
+      <button type="submit" class="btn primary">Uložit</button>
+      <button type="button" class="btn" (click)="x = null">Zrušit</button>
+    </div>
+  </form>
+}
+
+<div class="filters">
+  <label>
+    Hledat
+    <input name="q" [(ngModel)]="q" (ngModelChange)="onSearch()" placeholder="Název nebo IČO" />
+  </label>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th><button type="button" class="link" (click)="sortBy('name')">Název</button></th>
+      <th><button type="button" class="link" (click)="sortBy('ico')">IČO</button></th>
+      <th>Kontakt</th>
+      <th>Poznámka</th>
+      <th class="num">
+        <button type="button" class="link" (click)="sortBy('created_at')">Zakázek</button>
+      </th>
+      <th class="num">Otevřené</th>
+      <th class="num">Objem</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (c of data; track $index) {
+      <tr>
+        <td>
+          <a [routerLink]="['/orders']" [queryParams]="{ clientId: c.id }">{{ c.name }}</a>
+        </td>
+        <td>{{ c.ico }}</td>
+        <td>
+          {{ c.email }}
+          @if (c.phone) {
+            <br />{{ c.phone }}
+          }
+        </td>
+        <td [innerHTML]="noteHtml(c)"></td>
+        <td class="num">{{ c.orders_count }}</td>
+        <td class="num">{{ c.open_orders }}</td>
+        <td class="num">{{ c.orders_total | number: '1.0-0' }} Kč</td>
+        <td><button type="button" class="btn small" (click)="edit(c)">Upravit</button></td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (pages() > 1) {
+  <div class="pagination">
+    @for (p of [].constructor(pages()); track $index) {
+      <button
+        type="button"
+        class="btn small"
+        [class.active]="$index + 1 === page"
+        (click)="go($index + 1)"
+      >
+        {{ $index + 1 }}
+      </button>
+    }
+  </div>
+}
