@@ -22,6 +22,9 @@ final class OrderListQuery
 		public readonly ?string $search = null,
 		public readonly ?int $clientId = null,
 		public readonly ?int $assignedUserId = null,
+		public readonly ?OrderStatus $status = null,
+		public readonly ?\DateTimeImmutable $createdFrom = null,
+		public readonly ?\DateTimeImmutable $createdTo = null,
 	) {
 	}
 
@@ -59,6 +62,30 @@ final class OrderListQuery
 			$errors['q'] = 'Hledaný text musí být řetězec.';
 		}
 
+		$status = $params['status'] ?? null;
+		if ($status === '') {
+			$status = null;
+		} elseif ($status !== null) {
+			$status = is_string($status) ? OrderStatus::tryFrom($status) : null;
+			if ($status === null) {
+				$errors['status'] = 'Stav musí být jedna z hodnot: ' . implode(', ', OrderStatus::values()) . '.';
+			}
+		}
+
+		$createdFrom = self::parseDate($params['createdFrom'] ?? null);
+		if ($createdFrom === false) {
+			$errors['createdFrom'] = 'Datum „vytvořeno od“ musí být ve tvaru RRRR-MM-DD.';
+		}
+
+		$createdTo = self::parseDate($params['createdTo'] ?? null);
+		if ($createdTo === false) {
+			$errors['createdTo'] = 'Datum „vytvořeno do“ musí být ve tvaru RRRR-MM-DD.';
+		}
+
+		if ($createdFrom && $createdTo && $createdFrom > $createdTo) {
+			$errors['createdTo'] = 'Datum „vytvořeno do“ nesmí být dřív než datum „vytvořeno od“.';
+		}
+
 		if ($errors) {
 			throw new ValidationException($errors);
 		}
@@ -71,7 +98,28 @@ final class OrderListQuery
 			search: $search === '' ? null : $search,
 			clientId: $clientId ?: null,
 			assignedUserId: $assignedUserId ?: null,
+			status: $status,
+			createdFrom: $createdFrom ?: null,
+			createdTo: $createdTo ?: null,
 		);
+	}
+
+
+	/**
+	 * Vrací null, když hodnota chybí, a false, když není platné datum RRRR-MM-DD.
+	 */
+	private static function parseDate(mixed $value): \DateTimeImmutable|false|null
+	{
+		if ($value === null || $value === '') {
+			return null;
+		}
+
+		$date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
+		if ($date === false || $date->format('Y-m-d') !== $value) {
+			return false;
+		}
+
+		return $date;
 	}
 
 

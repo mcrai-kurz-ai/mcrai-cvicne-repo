@@ -37,6 +37,11 @@ export interface OrderListFilter {
   q?: string;
   clientId?: number | null;
   assignedTo?: number | null;
+  status?: OrderStatus | null;
+  /** RRRR-MM-DD, vytvořené v tento den nebo později */
+  createdFrom?: string;
+  /** RRRR-MM-DD, vytvořené v tento den nebo dříve (celý den včetně) */
+  createdTo?: string;
 }
 
 export interface OrderInput {

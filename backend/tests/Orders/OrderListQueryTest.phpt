@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Orders;
 
 use App\Model\Orders\OrderListQuery;
+use App\Model\Orders\OrderStatus;
 use App\Model\ValidationException;
 use Tester\Assert;
 use Tester\TestCase;
@@ -23,6 +24,9 @@ final class OrderListQueryTest extends TestCase
 		Assert::null($query->search);
 		Assert::null($query->clientId);
 		Assert::null($query->assignedUserId);
+		Assert::null($query->status);
+		Assert::null($query->createdFrom);
+		Assert::null($query->createdTo);
 	}
 
 
@@ -34,6 +38,9 @@ final class OrderListQueryTest extends TestCase
 			'q' => '  web ',
 			'clientId' => '7',
 			'assignedTo' => '2',
+			'status' => 'in_progress',
+			'createdFrom' => '2026-11-01',
+			'createdTo' => '2026-11-30',
 		]);
 
 		Assert::same(3, $query->page);
@@ -41,12 +48,34 @@ final class OrderListQueryTest extends TestCase
 		Assert::same('web', $query->search);
 		Assert::same(7, $query->clientId);
 		Assert::same(2, $query->assignedUserId);
+		Assert::same(OrderStatus::InProgress, $query->status);
+		Assert::same('2026-11-01 00:00:00', $query->createdFrom?->format('Y-m-d H:i:s'));
+		Assert::same('2026-11-30 00:00:00', $query->createdTo?->format('Y-m-d H:i:s'));
 	}
 
 
 	public function testEmptySearchIsIgnored(): void
 	{
 		Assert::null(OrderListQuery::fromArray(['q' => '   '])->search);
+	}
+
+
+	public function testEmptyStatusAndDatesAreIgnored(): void
+	{
+		$query = OrderListQuery::fromArray(['status' => '', 'createdFrom' => '', 'createdTo' => '']);
+
+		Assert::null($query->status);
+		Assert::null($query->createdFrom);
+		Assert::null($query->createdTo);
+	}
+
+
+	public function testCreatedRangeCanBeSingleDay(): void
+	{
+		$query = OrderListQuery::fromArray(['createdFrom' => '2026-11-15', 'createdTo' => '2026-11-15']);
+
+		Assert::same('2026-11-15', $query->createdFrom?->format('Y-m-d'));
+		Assert::same('2026-11-15', $query->createdTo?->format('Y-m-d'));
 	}
 
 
@@ -78,6 +107,16 @@ final class OrderListQueryTest extends TestCase
 			[['clientId' => 'x'], 'clientId'],
 			[['assignedTo' => '1.5'], 'assignedTo'],
 			[['q' => ['a', 'b']], 'q'],
+			[['status' => 'open'], 'status'],
+			[['status' => 'IN_PROGRESS'], 'status'],
+			[['status' => ['new']], 'status'],
+			[['createdFrom' => '2026-13-01'], 'createdFrom'],
+			[['createdFrom' => '2026-02-30'], 'createdFrom'],
+			[['createdFrom' => '1.11.2026'], 'createdFrom'],
+			[['createdTo' => '2026-11-1'], 'createdTo'],
+			[['createdTo' => '2026-11-30T10:00'], 'createdTo'],
+			[['createdTo' => ['2026-11-30']], 'createdTo'],
+			[['createdFrom' => '2026-11-30', 'createdTo' => '2026-11-01'], 'createdTo'],
 		];
 	}
 }

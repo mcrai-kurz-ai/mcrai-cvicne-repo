@@ -25,6 +25,15 @@ export class OrdersService {
     if (filter.assignedTo) {
       params = params.set('assignedTo', filter.assignedTo);
     }
+    if (filter.status) {
+      params = params.set('status', filter.status);
+    }
+    if (filter.createdFrom) {
+      params = params.set('createdFrom', filter.createdFrom);
+    }
+    if (filter.createdTo) {
+      params = params.set('createdTo', filter.createdTo);
+    }
     return this.http.get<OrderListResponse>('/api/orders', { params });
   }
 

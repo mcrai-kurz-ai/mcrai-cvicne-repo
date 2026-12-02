@@ -17,6 +17,23 @@
       }
     </select>
   </label>
+  <label>
+    Stav
+    <select name="status" [(ngModel)]="status">
+      <option [ngValue]="null">Všechny stavy</option>
+      @for (s of statuses; track s) {
+        <option [ngValue]="s">{{ statusLabel(s) }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Vytvořeno od
+    <input type="date" name="createdFrom" [(ngModel)]="createdFrom" />
+  </label>
+  <label>
+    Vytvořeno do
+    <input type="date" name="createdTo" [(ngModel)]="createdTo" />
+  </label>
   <label class="checkbox">
     <input type="checkbox" name="onlyMine" [(ngModel)]="onlyMine" />
     Jen moje
