@@ -32,7 +32,7 @@ final class OrderRepository
 
 		$items = [];
 		$selection
-			->order('orders.due_date ASC')
+			->order('orders.due_date ASC, orders.id ASC')
 			->limit($paginator->getLength(), $paginator->getOffset());
 
 		foreach ($selection as $row) {
