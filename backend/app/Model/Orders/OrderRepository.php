@@ -32,7 +32,8 @@ final class OrderRepository
 
 		$items = [];
 		$selection
-			->order('orders.due_date ASC')
+			// id jako druhý klíč: due_date není unikátní, bez něj je pořadí mezi stránkami nestabilní
+			->order('orders.due_date ASC, orders.id ASC')
 			->limit($paginator->getLength(), $paginator->getOffset());
 
 		foreach ($selection as $row) {
