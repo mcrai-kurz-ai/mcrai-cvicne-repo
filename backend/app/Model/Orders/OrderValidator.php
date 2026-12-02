@@ -17,57 +17,8 @@ final class OrderValidator
 	 */
 	public function validateCreate(array $data): array
 	{
-		$errors = [];
-
-		$title = $data['title'] ?? null;
-		if (!is_string($title) || trim($title) === '') {
-			$errors['title'] = 'Název je povinný.';
-		} elseif (mb_strlen(trim($title)) > self::MaxTitleLength) {
-			$errors['title'] = 'Název může mít nejvýše ' . self::MaxTitleLength . ' znaků.';
-		}
-
-		$description = $data['description'] ?? null;
-		if ($description !== null && !is_string($description)) {
-			$errors['description'] = 'Popis musí být text.';
-		} elseif (is_string($description) && mb_strlen($description) > self::MaxDescriptionLength) {
-			$errors['description'] = 'Popis může mít nejvýše ' . self::MaxDescriptionLength . ' znaků.';
-		}
-
-		$clientId = $data['clientId'] ?? null;
-		if (!is_int($clientId) || $clientId < 1) {
-			$errors['clientId'] = 'Vyberte klienta.';
-		}
-
-		$assigneeId = $data['assigneeId'] ?? null;
-		if ($assigneeId !== null && (!is_int($assigneeId) || $assigneeId < 1)) {
-			$errors['assigneeId'] = 'Neplatná odpovědná osoba.';
-		}
-
-		$status = $data['status'] ?? OrderStatus::New->value;
-		if (!is_string($status) || OrderStatus::tryFrom($status) === null) {
-			$errors['status'] = 'Neplatný stav zakázky.';
-		}
-
-		$price = $data['price'] ?? null;
-		if (!is_int($price) && !is_float($price)) {
-			$errors['price'] = 'Cena musí být číslo.';
-		} elseif ($price < 0) {
-			$errors['price'] = 'Cena nesmí být záporná.';
-		} elseif (round($price, 2) != $price) {
-			$errors['price'] = 'Cena může mít nejvýše dvě desetinná místa.';
-		}
-
-		$dueDate = $data['dueDate'] ?? null;
-		if ($dueDate !== null) {
-			$date = is_string($dueDate) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dueDate) : false;
-			if ($date === false || $date->format('Y-m-d') !== $dueDate) {
-				$errors['dueDate'] = 'Termín musí být datum ve tvaru RRRR-MM-DD.';
-			} elseif ($date < new \DateTimeImmutable('today')) {
-				$errors['dueDate'] = 'Termín nesmí být v minulosti.';
-			}
-		}
-
-		return $errors;
+		$data['status'] ??= OrderStatus::New->value;
+		return $this->validate($data, partial: false);
 	}
 
 
@@ -79,68 +30,132 @@ final class OrderValidator
 	 */
 	public function validateUpdate(array $data): array
 	{
+		return $this->validate($data, partial: true);
+	}
+
+
+	/**
+	 * @param array<string, mixed> $data
+	 * @return array<string, string>
+	 */
+	private function validate(array $data, bool $partial): array
+	{
+		$rules = [
+			'title' => $this->validateTitle(...),
+			'description' => $this->validateDescription(...),
+			'clientId' => $this->validateClientId(...),
+			'assigneeId' => $this->validateAssigneeId(...),
+			'status' => $this->validateStatus(...),
+			'price' => $this->validatePrice(...),
+			// existující zakázka může mít termín v minulosti
+			'dueDate' => fn(mixed $value) => $this->validateDueDate($value, allowPast: $partial),
+		];
+
 		$errors = [];
-
-		if (array_key_exists('title', $data)) {
-			$title = $data['title'];
-			if (!is_string($title) || trim($title) === '') {
-				$errors['title'] = 'Název je povinný.';
-			} elseif (mb_strlen(trim($title)) > self::MaxTitleLength) {
-				$errors['title'] = 'Název může mít nejvýše ' . self::MaxTitleLength . ' znaků.';
+		foreach ($rules as $field => $rule) {
+			if ($partial && !array_key_exists($field, $data)) {
+				continue;
 			}
-		}
 
-		if (array_key_exists('description', $data)) {
-			$description = $data['description'];
-			if ($description !== null && !is_string($description)) {
-				$errors['description'] = 'Popis musí být text.';
-			} elseif (is_string($description) && mb_strlen($description) > self::MaxDescriptionLength) {
-				$errors['description'] = 'Popis může mít nejvýše ' . self::MaxDescriptionLength . ' znaků.';
-			}
-		}
-
-		if (array_key_exists('clientId', $data)) {
-			$clientId = $data['clientId'];
-			if (!is_int($clientId) || $clientId < 1) {
-				$errors['clientId'] = 'Vyberte klienta.';
-			}
-		}
-
-		if (array_key_exists('assigneeId', $data)) {
-			$assigneeId = $data['assigneeId'];
-			if ($assigneeId !== null && (!is_int($assigneeId) || $assigneeId < 1)) {
-				$errors['assigneeId'] = 'Neplatná odpovědná osoba.';
-			}
-		}
-
-		if (array_key_exists('status', $data)) {
-			$status = $data['status'];
-			if (!is_string($status) || OrderStatus::tryFrom($status) === null) {
-				$errors['status'] = 'Neplatný stav zakázky.';
-			}
-		}
-
-		if (array_key_exists('price', $data)) {
-			$price = $data['price'];
-			if (!is_int($price) && !is_float($price)) {
-				$errors['price'] = 'Cena musí být číslo.';
-			} elseif ($price < 0) {
-				$errors['price'] = 'Cena nesmí být záporná.';
-			} elseif (round($price, 2) != $price) {
-				$errors['price'] = 'Cena může mít nejvýše dvě desetinná místa.';
-			}
-		}
-
-		if (array_key_exists('dueDate', $data)) {
-			$dueDate = $data['dueDate'];
-			if ($dueDate !== null) {
-				$date = is_string($dueDate) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dueDate) : false;
-				if ($date === false || $date->format('Y-m-d') !== $dueDate) {
-					$errors['dueDate'] = 'Termín musí být datum ve tvaru RRRR-MM-DD.';
-				}
+			$error = $rule($data[$field] ?? null);
+			if ($error !== null) {
+				$errors[$field] = $error;
 			}
 		}
 
 		return $errors;
+	}
+
+
+	private function validateTitle(mixed $title): ?string
+	{
+		if (!is_string($title) || trim($title) === '') {
+			return 'Název je povinný.';
+		}
+
+		if (mb_strlen(trim($title)) > self::MaxTitleLength) {
+			return 'Název může mít nejvýše ' . self::MaxTitleLength . ' znaků.';
+		}
+
+		return null;
+	}
+
+
+	private function validateDescription(mixed $description): ?string
+	{
+		if ($description === null) {
+			return null;
+		}
+
+		if (!is_string($description)) {
+			return 'Popis musí být text.';
+		}
+
+		if (mb_strlen($description) > self::MaxDescriptionLength) {
+			return 'Popis může mít nejvýše ' . self::MaxDescriptionLength . ' znaků.';
+		}
+
+		return null;
+	}
+
+
+	private function validateClientId(mixed $clientId): ?string
+	{
+		return $this->isPositiveId($clientId) ? null : 'Vyberte klienta.';
+	}
+
+
+	private function validateAssigneeId(mixed $assigneeId): ?string
+	{
+		return ($assigneeId === null || $this->isPositiveId($assigneeId)) ? null : 'Neplatná odpovědná osoba.';
+	}
+
+
+	private function validateStatus(mixed $status): ?string
+	{
+		return (is_string($status) && OrderStatus::tryFrom($status) !== null) ? null : 'Neplatný stav zakázky.';
+	}
+
+
+	private function validatePrice(mixed $price): ?string
+	{
+		if (!is_int($price) && !is_float($price)) {
+			return 'Cena musí být číslo.';
+		}
+
+		if ($price < 0) {
+			return 'Cena nesmí být záporná.';
+		}
+
+		if (round($price, 2) != $price) {
+			return 'Cena může mít nejvýše dvě desetinná místa.';
+		}
+
+		return null;
+	}
+
+
+	private function validateDueDate(mixed $dueDate, bool $allowPast): ?string
+	{
+		if ($dueDate === null) {
+			return null;
+		}
+
+		$date =is_string($dueDate) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $dueDate) : false;
+		if ($date === false || $date->format('Y-m-d') !== $dueDate) {
+			return 'Termín musí být datum ve tvaru RRRR-MM-DD.';
+		}
+
+		if (!$allowPast && $date < new \DateTimeImmutable('today')) {
+			return 'Termín nesmí být v minulosti.';
+		}
+
+		return null;
+	}
+
+
+	private function isPositiveId(mixed $id): bool
+	{
+		return is_int($id) && $id >= 1;
 	}
 }
