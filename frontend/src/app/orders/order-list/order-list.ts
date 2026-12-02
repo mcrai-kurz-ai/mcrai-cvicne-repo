@@ -6,7 +6,14 @@ import { catchError, of, switchMap, tap } from 'rxjs';
 import { ClientsService } from '../../clients/clients.service';
 import { AuthService } from '../../core/auth.service';
 import { Pagination } from '../../shared/pagination/pagination';
-import { Order, OrderListFilter, OrderListResponse, OrderStatus } from '../order.model';
+import { readApiError } from '../../core/api-error';
+import {
+  ORDER_STATUSES,
+  Order,
+  OrderListFilter,
+  OrderListResponse,
+  OrderStatus,
+} from '../order.model';
 import { formatPrice, isOverdue } from '../order-utils';
 import { OrdersService } from '../orders.service';
 
@@ -30,6 +37,7 @@ export class OrderList {
   private readonly router = inject(Router);
 
   protected readonly perPageOptions = [10, 20, 50];
+  protected readonly statuses = ORDER_STATUSES;
 
   protected readonly filter = signal<OrderListFilter>({ page: 1, perPage: 20 });
   protected readonly loading = signal(false);
@@ -38,6 +46,9 @@ export class OrderList {
   protected searchText = '';
   protected clientId: number | null = null;
   protected onlyMine = false;
+  protected status: OrderStatus | null = null;
+  protected createdFrom = '';
+  protected createdTo = '';
 
   protected readonly clients = toSignal(
     this.clientsService.getAllClients().pipe(catchError(() => of([]))),
@@ -52,8 +63,8 @@ export class OrderList {
       }),
       switchMap((filter) =>
         this.ordersService.list(filter).pipe(
-          catchError(() => {
-            this.error.set('Zakázky se nepodařilo načíst.');
+          catchError((error: unknown) => {
+            this.error.set(this.loadErrorMessage(error));
             return of<OrderListResponse | null>(null);
           }),
         ),
@@ -72,17 +83,27 @@ export class OrderList {
       this.clientId = clientId;
       this.onlyMine = mine;
       this.searchText = params.get('q') ?? '';
+      this.status = parseStatus(params.get('status'));
+      this.createdFrom = params.get('createdFrom') ?? '';
+      this.createdTo = params.get('createdTo') ?? '';
       this.filter.update((f) => ({
         ...f,
         page: Number(params.get('page')) || 1,
         q: this.searchText || undefined,
         clientId,
         assignedTo: mine ? (this.auth.user()?.id ?? null) : null,
+        status: this.status,
+        createdFrom: this.createdFrom || undefined,
+        createdTo: this.createdTo || undefined,
       }));
     });
   }
 
   protected applyFilter(): void {
+    if (this.createdFrom && this.createdTo && this.createdFrom > this.createdTo) {
+      this.error.set('Datum „Vytvořeno od“ nesmí být později než „Vytvořeno do“.');
+      return;
+    }
     this.navigate({ page: 1 });
   }
 
@@ -90,6 +111,9 @@ export class OrderList {
     this.searchText = '';
     this.clientId = null;
     this.onlyMine = false;
+    this.status = null;
+    this.createdFrom = '';
+    this.createdTo = '';
     this.navigate({ page: 1 });
   }
 
@@ -129,7 +153,23 @@ export class OrderList {
         q: this.searchText.trim() || null,
         clientId: this.clientId || null,
         mine: this.onlyMine ? 1 : null,
+        status: this.status,
+        createdFrom: this.createdFrom || null,
+        createdTo: this.createdTo || null,
       },
     });
   }
+
+  private loadErrorMessage(error: unknown): string {
+    const apiError = readApiError(error);
+    const details = Object.values(apiError.errors);
+    if (details.length === 0) {
+      return 'Zakázky se nepodařilo načíst.';
+    }
+    return `${apiError.message} ${details.join(' ')}`;
+  }
+}
+
+function parseStatus(value: string | null): OrderStatus | null {
+  return ORDER_STATUSES.find((status) => status === value) ?? null;
 }

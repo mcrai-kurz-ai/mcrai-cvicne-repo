@@ -32,7 +32,8 @@ final class OrderRepository
 
 		$items = [];
 		$selection
-			->order('orders.due_date ASC')
+			// id jako druhý klíč: due_date není unikátní, bez něj je pořadí mezi stránkami nestabilní
+			->order('orders.due_date ASC, orders.id ASC')
 			->limit($paginator->getLength(), $paginator->getOffset());
 
 		foreach ($selection as $row) {
@@ -114,6 +115,19 @@ final class OrderRepository
 
 		if ($query->assignedUserId !== null) {
 			$selection->where('orders.assigned_user_id', $query->assignedUserId);
+		}
+
+		if ($query->status !== null) {
+			$selection->where('orders.status', $query->status->value);
+		}
+
+		if ($query->createdFrom !== null) {
+			$selection->where('orders.created_at >= ?', $query->createdFrom);
+		}
+
+		if ($query->createdTo !== null) {
+			// createdTo zahrnuje celý den, created_at je DATETIME
+			$selection->where('orders.created_at < ?', $query->createdTo->modify('+1 day'));
 		}
 
 		return $selection;

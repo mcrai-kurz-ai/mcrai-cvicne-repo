@@ -8,6 +8,19 @@ describe('order-utils', () => {
       expect(isOverdue({ status: 'in_progress', dueDate: '2026-12-01' }, now)).toBe(true);
     });
 
+    it('returns false when the due date is today', () => {
+      expect(isOverdue({ status: 'in_progress', dueDate: '2026-12-10' }, now)).toBe(false);
+      expect(
+        isOverdue({ status: 'in_progress', dueDate: '2026-12-10' }, new Date(2026, 11, 10, 23, 59)),
+      ).toBe(false);
+    });
+
+    it('returns true from the day after the due date', () => {
+      expect(
+        isOverdue({ status: 'in_progress', dueDate: '2026-12-09' }, new Date(2026, 11, 10, 0, 1)),
+      ).toBe(true);
+    });
+
     it('returns false for a future due date', () => {
       expect(isOverdue({ status: 'new', dueDate: '2026-12-24' }, now)).toBe(false);
     });
