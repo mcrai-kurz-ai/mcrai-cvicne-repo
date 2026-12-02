@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ClientListComponent } from './clients/client-list.component';
 import { authGuard } from './core/auth.guard';
 import { Dashboard } from './dashboard/dashboard';
 import { Login } from './login/login';
@@ -17,6 +18,7 @@ export const routes: Routes = [
       { path: 'orders/new', component: OrderForm, title: 'Nová zakázka' },
       { path: 'orders/:id', component: OrderDetail, title: 'Zakázka' },
       { path: 'orders/:id/edit', component: OrderForm, title: 'Upravit zakázku' },
+      { path: 'clients', component: ClientListComponent, title: 'Klienti' },
       {
         path: 'invoices',
         loadChildren: () => import('./invoices/invoices.module').then((m) => m.InvoicesModule),
