@@ -2,12 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import {
+  BulkStatusResponse,
   EntityRef,
   Order,
   OrderInput,
   OrderListFilter,
   OrderListResponse,
   OrderNote,
+  OrderStatus,
 } from './order.model';
 
 @Injectable({ providedIn: 'root' })
@@ -38,6 +40,10 @@ export class OrdersService {
 
   update(id: number, input: Partial<OrderInput>): Observable<Order> {
     return this.http.put<Order>(`/api/orders/${id}`, input);
+  }
+
+  bulkChangeStatus(ids: number[], status: OrderStatus): Observable<BulkStatusResponse> {
+    return this.http.post<BulkStatusResponse>('/api/orders/bulk-status', { ids, status });
   }
 
   notes(orderId: number): Observable<OrderNote[]> {

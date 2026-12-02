@@ -31,6 +31,11 @@ export interface OrderListResponse {
   pages: number;
 }
 
+export interface BulkStatusResponse {
+  /** Počet zakázek, kterým se stav skutečně změnil. */
+  changed: number;
+}
+
 export interface OrderListFilter {
   page: number;
   perPage: number;

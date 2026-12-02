@@ -21,7 +21,8 @@ final class RouterFactory
 		$router->add(new ApiRoute('api/dashboard', 'Dashboard', ['GET' => 'default']));
 
 		$router->add(new ApiRoute('api/orders', 'Orders', ['GET' => 'list', 'POST' => 'create']));
-		$router->add(new ApiRoute('api/orders/<id \d+>', 'Orders', ['GET' => 'detail', 'PUT' => 'update']));
+		$router->add(new ApiRoute('api/orders/bulk-status', 'Orders', ['POST' => 'bulkStatus']));
+		$router->add(new ApiRoute('api/orders/<id \d+>','Orders', ['GET' => 'detail', 'PUT' => 'update']));
 		$router->add(new ApiRoute('api/orders/<id \d+>/notes', 'Notes', ['GET' => 'list', 'POST' => 'create']));
 
 		$router->add(new ApiRoute('api/clients', 'Clients', ['GET' => 'list', 'POST' => 'create']));

@@ -7,15 +7,24 @@ namespace App\Model\Orders;
 use App\Model\NotFoundException;
 use App\Model\ValidationException;
 use Nette\Database\Table\ActiveRow;
+use Tracy\ILogger;
 
 
 final class OrderService
 {
+	/**
+	 * Stavy, jejichž hook má vedlejší efekt mimo DB (e-mail), a proto se při hromadné
+	 * změně spouští až po commitu. Hooky ostatních stavů běží uvnitř transakce.
+	 */
+	private const HOOKS_AFTER_COMMIT = [OrderStatus::Cancelled->value];
+
+
 	public function __construct(
 		private readonly OrderRepository $orders,
 		private readonly OrderValidator $validator,
 		private readonly OrderNumberGenerator $numberGenerator,
 		private readonly OrderStatusHooks $statusHooks,
+		private readonly ILogger $logger,
 	) {
 	}
 
@@ -95,6 +104,56 @@ final class OrderService
 		$updated = $this->orders->get($id);
 		assert($updated !== null);
 		return $updated;
+	}
+
+
+	/**
+	 * Změní stav všech zadaných zakázek, nebo žádné. Vrací počet skutečně změněných zakázek.
+	 *
+	 * @param array<string, mixed> $data
+	 * @throws ValidationException
+	 */
+	public function bulkChangeStatus(array $data): int
+	{
+		$errors = $this->validator->validateBulkStatus($data);
+		if ($errors) {
+			throw new ValidationException($errors);
+		}
+
+		/** @var list<int> $ids */
+		$ids = $data['ids'];
+		/** @var string $target */
+		$target = $data['status'];
+		$hookAfterCommit = in_array($target, self::HOOKS_AFTER_COMMIT, true);
+
+		$plan = $this->orders->transaction(function () use ($ids, $target, $hookAfterCommit): BulkStatusPlan {
+			$plan = BulkStatusPlan::create($ids, $this->orders->lockStatusesByIds($ids), $target);
+			if ($plan->missingIds) {
+				throw new ValidationException(['ids' => 'Zakázky neexistují: ' . implode(', ', $plan->missingIds) . '.']);
+			}
+
+			$this->orders->updateStatus($plan->changeIds, $target);
+
+			if (!$hookAfterCommit) {
+				foreach ($plan->changeIds as $id) {
+					$this->runStatusHook($id, $target);
+				}
+			}
+
+			return $plan;
+		});
+
+		if ($hookAfterCommit) {
+			foreach ($plan->changeIds as $id) {
+				try {
+					$this->runStatusHook($id, $target);
+				} catch (\Throwable $e) {
+					$this->logger->log($e, ILogger::EXCEPTION);
+				}
+			}
+		}
+
+		return count($plan->changeIds);
 	}
 
 

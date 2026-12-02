@@ -79,4 +79,16 @@ final class OrdersPresenter extends BasePresenter
 
 		$this->sendJson(OrderMapper::toApi($order));
 	}
+
+
+	public function actionBulkStatus(): void
+	{
+		try {
+			$changed = $this->orderService->bulkChangeStatus($this->getJsonBody());
+		} catch (ValidationException $e) {
+			$this->sendError(IResponse::S422_UnprocessableEntity, 'Stav zakázek nelze změnit.', $e->errors);
+		}
+
+		$this->sendJson(['changed' => $changed]);
+	}
 }

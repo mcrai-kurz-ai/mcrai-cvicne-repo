@@ -1,0 +1,9 @@
+<dialog #dialog class="confirm-dialog" (cancel)="onCancel($event)">
+  <p>{{ message() }}</p>
+  <div class="actions">
+    <button type="button" class="btn" (click)="cancelled.emit()">Zrušit</button>
+    <button type="button" class="btn primary" (click)="confirmed.emit()">
+      {{ confirmLabel() }}
+    </button>
+  </div>
+</dialog>

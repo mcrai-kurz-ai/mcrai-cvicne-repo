@@ -94,6 +94,7 @@ Všechna volání kromě přihlášení vyžadují hlavičku `Authorization: Bea
 | GET | `/api/users` | uživatelé (pro výběr odpovědné osoby) |
 | GET | `/api/orders` | seznam zakázek (`page`, `perPage`, `q`, `clientId`, `assignedTo`) |
 | POST | `/api/orders` | nová zakázka |
+| POST | `/api/orders/bulk-status` | hromadná změna stavu (`ids` max. 50, `status`), vrací `{changed}`; vše, nebo nic |
 | GET | `/api/orders/{id}` | detail zakázky |
 | PUT | `/api/orders/{id}` | úprava zakázky (posílají se jen měněná pole) |
 | GET | `/api/orders/{id}/notes` | poznámky k zakázce |

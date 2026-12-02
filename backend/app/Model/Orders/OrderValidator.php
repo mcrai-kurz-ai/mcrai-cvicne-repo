@@ -9,6 +9,7 @@ final class OrderValidator
 {
 	private const MaxTitleLength = 190;
 	private const MaxDescriptionLength = 5000;
+	private const MaxBulkIds = 50;
 
 
 	/**
@@ -139,6 +140,41 @@ final class OrderValidator
 					$errors['dueDate'] = 'Termín musí být datum ve tvaru RRRR-MM-DD.';
 				}
 			}
+		}
+
+		return $errors;
+	}
+
+
+	/**
+	 * Hromadná změna stavu: `ids` je neprázdný seznam různých kladných celých čísel, `status` platný stav.
+	 *
+	 * @param array<string, mixed> $data
+	 * @return array<string, string>
+	 */
+	public function validateBulkStatus(array $data): array
+	{
+		$errors = [];
+
+		$ids = $data['ids'] ?? null;
+		if (!is_array($ids) || !array_is_list($ids) || $ids === []) {
+			$errors['ids'] = 'Vyberte alespoň jednu zakázku.';
+		} elseif (count($ids) > self::MaxBulkIds) {
+			$errors['ids'] = 'Najednou lze změnit nejvýše ' . self::MaxBulkIds . ' zakázek.';
+		} else {
+			$seen = [];
+			foreach ($ids as $id) {
+				if (!is_int($id) || $id < 1 || isset($seen[$id])) {
+					$errors['ids'] = 'Neplatné ID zakázek.';
+					break;
+				}
+				$seen[$id] = true;
+			}
+		}
+
+		$status = $data['status'] ?? null;
+		if (!is_string($status) || OrderStatus::tryFrom($status) === null) {
+			$errors['status'] = 'Neplatný stav zakázky.';
 		}
 
 		return $errors;

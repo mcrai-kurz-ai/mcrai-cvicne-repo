@@ -28,10 +28,59 @@
 @if (error()) {
   <p class="error">{{ error() }}</p>
 }
+@if (notice()) {
+  <p class="success" role="status">{{ notice() }}</p>
+}
+@if (bulkError()) {
+  <p class="error" role="alert">{{ bulkError() }}</p>
+}
+
+@if (selectedCount() > 0) {
+  <div class="bulk-bar">
+    <span>Vybráno: {{ selectedCount() }}</span>
+    <select
+      name="targetStatus"
+      aria-label="Nový stav"
+      [ngModel]="targetStatus()"
+      (ngModelChange)="targetStatus.set($event)"
+    >
+      <option [ngValue]="null" disabled>Vyberte stav</option>
+      @for (s of statuses; track s) {
+        <option [ngValue]="s">{{ statusLabel(s) }}</option>
+      }
+    </select>
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="!targetStatus() || saving()"
+      (click)="openConfirm()"
+    >
+      Změnit stav
+    </button>
+  </div>
+}
+
+<app-confirm-dialog
+  [open]="confirmOpen()"
+  [message]="confirmMessage()"
+  confirmLabel="Změnit stav"
+  (confirmed)="confirmBulkChange()"
+  (cancelled)="cancelConfirm()"
+/>
 
 <table class="table" [class.loading]="loading()">
   <thead>
     <tr>
+      <th class="select">
+        <input
+          type="checkbox"
+          aria-label="Vybrat vše na stránce"
+          [checked]="allOnPageSelected()"
+          [indeterminate]="someSelected()"
+          [disabled]="orders().length === 0"
+          (change)="toggleAll()"
+        />
+      </th>
       <th>Číslo</th>
       <th>Název</th>
       <th>Klient</th>
@@ -44,6 +93,14 @@
   <tbody>
     @for (order of orders(); track order.id) {
       <tr [class.overdue]="isOverdue(order)">
+        <td class="select">
+          <input
+            type="checkbox"
+            [attr.aria-label]="'Vybrat zakázku ' + order.number"
+            [checked]="selectedIds().has(order.id)"
+            (change)="toggle(order.id)"
+          />
+        </td>
         <td>
           <a [routerLink]="['/orders', order.id]">{{ order.number }}</a>
         </td>
@@ -64,7 +121,7 @@
     } @empty {
       @if (!loading()) {
         <tr>
-          <td colspan="7" class="muted">Žádné zakázky neodpovídají filtru.</td>
+          <td colspan="8" class="muted">Žádné zakázky neodpovídají filtru.</td>
         </tr>
       }
     }

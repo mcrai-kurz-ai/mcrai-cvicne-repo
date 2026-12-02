@@ -111,6 +111,75 @@ final class OrderValidatorTest extends TestCase
 	}
 
 
+	public function testValidBulkStatus(): void
+	{
+		Assert::same([], $this->validator->validateBulkStatus(['ids' => [3, 1, 2], 'status' => 'done']));
+		Assert::same([], $this->validator->validateBulkStatus(['ids' => range(1, 50), 'status' => 'cancelled']));
+	}
+
+
+	public function testBulkStatusRejectsTooManyIds(): void
+	{
+		$errors = $this->validator->validateBulkStatus(['ids' => range(1, 51), 'status' => 'done']);
+
+		Assert::same(['ids' => 'Najednou lze změnit nejvýše 50 zakázek.'], $errors);
+	}
+
+
+	public function testBulkStatusRejectsEmptyIds(): void
+	{
+		$errors = $this->validator->validateBulkStatus(['ids' => [], 'status' => 'done']);
+
+		Assert::same(['ids' => 'Vyberte alespoň jednu zakázku.'], $errors);
+	}
+
+
+	public function testBulkStatusRejectsIdsThatAreNotList(): void
+	{
+		foreach ([null, '1,2', ['a' => 1], [1 => 5]] as $ids) {
+			$errors = $this->validator->validateBulkStatus(['ids' => $ids, 'status' => 'done']);
+			Assert::same(['ids' => 'Vyberte alespoň jednu zakázku.'], $errors);
+		}
+
+		Assert::same(
+			['ids' => 'Vyberte alespoň jednu zakázku.'],
+			$this->validator->validateBulkStatus(['status' => 'done']),
+		);
+	}
+
+
+	public function testBulkStatusRejectsInvalidIds(): void
+	{
+		foreach ([[0], [-1], ['5'], [5.0], [1, 2, 1]] as $ids) {
+			$errors = $this->validator->validateBulkStatus(['ids' => $ids, 'status' => 'done']);
+			Assert::same(['ids' => 'Neplatné ID zakázek.'], $errors);
+		}
+	}
+
+
+	public function testBulkStatusRejectsInvalidOrMissingStatus(): void
+	{
+		Assert::same(
+			['status' => 'Neplatný stav zakázky.'],
+			$this->validator->validateBulkStatus(['ids' => [1], 'status' => 'archived']),
+		);
+		Assert::same(
+			['status' => 'Neplatný stav zakázky.'],
+			$this->validator->validateBulkStatus(['ids' => [1]]),
+		);
+		Assert::same(
+			['status' => 'Neplatný stav zakázky.'],
+			$this->validator->validateBulkStatus(['ids' => [1], 'status' => 1]),
+		);
+	}
+
+
+	public function testBulkStatusReportsBothKeys(): void
+	{
+		Assert::same(['ids', 'status'], array_keys($this->validator->validateBulkStatus([])));
+	}
+
+
 	/**
 	 * @return array<string, mixed>
 	 */

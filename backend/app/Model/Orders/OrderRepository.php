@@ -73,6 +73,49 @@ final class OrderRepository
 
 
 	/**
+	 * Zamkne řádky zakázek (FOR UPDATE) do konce transakce a vrátí jejich aktuální stav.
+	 * Volat jen uvnitř transaction().
+	 *
+	 * @param list<int> $ids
+	 * @return array<int, string> id => stav, jen pro existující zakázky
+	 */
+	public function lockStatusesByIds(array $ids): array
+	{
+		/** @var array<int, string> $pairs */
+		$pairs = $this->database
+			->query('SELECT id, status FROM orders WHERE id IN (?) FOR UPDATE', $ids)
+			->fetchPairs('id', 'status');
+		return $pairs;
+	}
+
+
+	/**
+	 * @param list<int> $ids
+	 */
+	public function updateStatus(array $ids, string $status): void
+	{
+		if ($ids === []) {
+			return;
+		}
+
+		$this->database->table('orders')
+			->where('id', $ids)
+			->update(['status' => $status, 'updated_at' => new \DateTimeImmutable]);
+	}
+
+
+	/**
+	 * @template T
+	 * @param callable(): T $fn
+	 * @return T
+	 */
+	public function transaction(callable $fn): mixed
+	{
+		return $this->database->transaction(fn() => $fn());
+	}
+
+
+	/**
 	 * @return list<ActiveRow>
 	 */
 	public function findNotes(int $orderId): array

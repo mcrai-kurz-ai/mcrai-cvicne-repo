@@ -29,6 +29,18 @@ describe('OrdersService', () => {
     req.flush({ items: [], total: 0, page: 2, perPage: 20, pages: 0 });
   });
 
+  it('posts bulk status change', () => {
+    let changed: number | undefined;
+    service.bulkChangeStatus([3, 1], 'done').subscribe((r) => (changed = r.changed));
+
+    const req = http.expectOne('/api/orders/bulk-status');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ ids: [3, 1], status: 'done' });
+    req.flush({ changed: 2 });
+
+    expect(changed).toBe(2);
+  });
+
   it('unwraps notes from the response', () => {
     let texts: string[] = [];
     service.notes(5).subscribe((notes) => (texts = notes.map((n) => n.text)));

@@ -4,9 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { ClientsService } from '../../clients/clients.service';
+import { readApiError } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { Pagination } from '../../shared/pagination/pagination';
-import { Order, OrderListFilter, OrderListResponse, OrderStatus } from '../order.model';
+import {
+  ORDER_STATUSES,
+  Order,
+  OrderListFilter,
+  OrderListResponse,
+  OrderStatus,
+} from '../order.model';
 import { formatPrice, isOverdue } from '../order-utils';
 import { OrdersService } from '../orders.service';
 
@@ -19,7 +27,7 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
 
 @Component({
   selector: 'app-order-list',
-  imports: [FormsModule, RouterLink, Pagination],
+  imports: [FormsModule, RouterLink, Pagination, ConfirmDialog],
   templateUrl: './order-list.html',
 })
 export class OrderList {
@@ -30,10 +38,20 @@ export class OrderList {
   private readonly router = inject(Router);
 
   protected readonly perPageOptions = [10, 20, 50];
+  protected readonly statuses = ORDER_STATUSES;
 
   protected readonly filter = signal<OrderListFilter>({ page: 1, perPage: 20 });
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  // Hromadná změna stavu
+  protected readonly selectedIds = signal<ReadonlySet<number>>(new Set());
+  protected readonly targetStatus = signal<OrderStatus | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly confirmOpen = signal(false);
+  /** Hlášky se mažou jen v akcích uživatele, ne při načítání seznamu. */
+  protected readonly notice = signal<string | null>(null);
+  protected readonly bulkError = signal<string | null>(null);
 
   protected searchText = '';
   protected clientId: number | null = null;
@@ -49,6 +67,7 @@ export class OrderList {
       tap(() => {
         this.loading.set(true);
         this.error.set(null);
+        this.selectedIds.set(new Set());
       }),
       switchMap((filter) =>
         this.ordersService.list(filter).pipe(
@@ -64,6 +83,22 @@ export class OrderList {
   );
 
   protected readonly orders = computed(() => this.result()?.items ?? []);
+
+  protected readonly selectedCount = computed(() => this.selectedIds().size);
+  protected readonly allOnPageSelected = computed(() => {
+    const orders = this.orders();
+    const selected = this.selectedIds();
+    return orders.length > 0 && orders.every((o) => selected.has(o.id));
+  });
+  protected readonly someSelected = computed(
+    () => this.selectedCount() > 0 && !this.allOnPageSelected(),
+  );
+  protected readonly confirmMessage = computed(() => {
+    const target = this.targetStatus();
+    return target
+      ? `Změnit stav vybraných zakázek (${this.selectedCount()}) na „${STATUS_LABELS[target]}“?`
+      : '';
+  });
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -98,7 +133,61 @@ export class OrderList {
   }
 
   protected changePerPage(perPage: number): void {
+    this.clearMessages();
     this.filter.update((f) => ({ ...f, perPage, page: 1 }));
+  }
+
+  protected toggle(id: number): void {
+    this.clearMessages();
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  protected toggleAll(): void {
+    this.clearMessages();
+    this.selectedIds.set(
+      this.allOnPageSelected() ? new Set() : new Set(this.orders().map((o) => o.id)),
+    );
+  }
+
+  protected openConfirm(): void {
+    if (!this.targetStatus() || this.selectedCount() === 0 || this.saving()) {
+      return;
+    }
+    this.clearMessages();
+    this.confirmOpen.set(true);
+  }
+
+  protected cancelConfirm(): void {
+    this.confirmOpen.set(false);
+  }
+
+  protected confirmBulkChange(): void {
+    const target = this.targetStatus();
+    this.confirmOpen.set(false);
+    if (!target) {
+      return;
+    }
+
+    this.saving.set(true);
+    this.ordersService.bulkChangeStatus([...this.selectedIds()], target).subscribe({
+      next: ({ changed }) => {
+        this.saving.set(false);
+        this.notice.set(`Stav změněn. Počet změněných zakázek: ${changed}.`);
+        this.selectedIds.set(new Set());
+        this.filter.update((f) => ({ ...f }));
+      },
+      error: (e: unknown) => {
+        this.saving.set(false);
+        const { message, errors } = readApiError(e);
+        this.bulkError.set(errors['ids'] ?? errors['status'] ?? message);
+      },
+    });
   }
 
   protected statusLabel(status: OrderStatus): string {
@@ -121,7 +210,13 @@ export class OrderList {
     return `${Number(day)}. ${Number(month)}. ${year}`;
   }
 
+  private clearMessages(): void {
+    this.notice.set(null);
+    this.bulkError.set(null);
+  }
+
   private navigate(changes: { page: number }): void {
+    this.clearMessages();
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
