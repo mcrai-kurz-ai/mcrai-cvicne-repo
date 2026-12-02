@@ -17,6 +17,23 @@
       }
     </select>
   </label>
+  <label>
+    Stav
+    <select name="status" [(ngModel)]="status">
+      <option [ngValue]="null">Všechny stavy</option>
+      @for (s of statuses; track s) {
+        <option [ngValue]="s">{{ statusLabel(s) }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Vytvořeno od
+    <input type="date" name="createdFrom" [(ngModel)]="createdFrom" [max]="createdTo" />
+  </label>
+  <label>
+    Vytvořeno do
+    <input type="date" name="createdTo" [(ngModel)]="createdTo" [min]="createdFrom" />
+  </label>
   <label class="checkbox">
     <input type="checkbox" name="onlyMine" [(ngModel)]="onlyMine" />
     Jen moje
@@ -38,6 +55,7 @@
       <th>Odpovídá</th>
       <th>Stav</th>
       <th>Termín</th>
+      <th>Vytvořeno</th>
       <th class="num">Cena</th>
     </tr>
   </thead>
@@ -59,12 +77,13 @@
             <span class="badge danger">po termínu</span>
           }
         </td>
+        <td>{{ formatDate(order.createdAt) }}</td>
         <td class="num">{{ formatPrice(order.price) }}</td>
       </tr>
     } @empty {
       @if (!loading()) {
         <tr>
-          <td colspan="7" class="muted">Žádné zakázky neodpovídají filtru.</td>
+          <td colspan="8" class="muted">Žádné zakázky neodpovídají filtru.</td>
         </tr>
       }
     }

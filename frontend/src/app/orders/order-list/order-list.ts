@@ -6,7 +6,13 @@ import { catchError, of, switchMap, tap } from 'rxjs';
 import { ClientsService } from '../../clients/clients.service';
 import { AuthService } from '../../core/auth.service';
 import { Pagination } from '../../shared/pagination/pagination';
-import { Order, OrderListFilter, OrderListResponse, OrderStatus } from '../order.model';
+import {
+  ORDER_STATUSES,
+  Order,
+  OrderListFilter,
+  OrderListResponse,
+  OrderStatus,
+} from '../order.model';
 import { formatPrice, isOverdue } from '../order-utils';
 import { OrdersService } from '../orders.service';
 
@@ -30,6 +36,7 @@ export class OrderList {
   private readonly router = inject(Router);
 
   protected readonly perPageOptions = [10, 20, 50];
+  protected readonly statuses = ORDER_STATUSES;
 
   protected readonly filter = signal<OrderListFilter>({ page: 1, perPage: 20 });
   protected readonly loading = signal(false);
@@ -38,6 +45,9 @@ export class OrderList {
   protected searchText = '';
   protected clientId: number | null = null;
   protected onlyMine = false;
+  protected status: OrderStatus | null = null;
+  protected createdFrom = '';
+  protected createdTo = '';
 
   protected readonly clients = toSignal(
     this.clientsService.getAllClients().pipe(catchError(() => of([]))),
@@ -72,12 +82,18 @@ export class OrderList {
       this.clientId = clientId;
       this.onlyMine = mine;
       this.searchText = params.get('q') ?? '';
+      this.status = parseStatus(params.get('status'));
+      this.createdFrom = parseIsoDate(params.get('createdFrom'));
+      this.createdTo = parseIsoDate(params.get('createdTo'));
       this.filter.update((f) => ({
         ...f,
         page: Number(params.get('page')) || 1,
         q: this.searchText || undefined,
         clientId,
         assignedTo: mine ? (this.auth.user()?.id ?? null) : null,
+        status: this.status,
+        createdFrom: this.createdFrom || null,
+        createdTo: this.createdTo || null,
       }));
     });
   }
@@ -90,6 +106,9 @@ export class OrderList {
     this.searchText = '';
     this.clientId = null;
     this.onlyMine = false;
+    this.status = null;
+    this.createdFrom = '';
+    this.createdTo = '';
     this.navigate({ page: 1 });
   }
 
@@ -117,7 +136,7 @@ export class OrderList {
     if (!value) {
       return '–';
     }
-    const [year, month, day] = value.split('-');
+    const [year, month, day] = value.slice(0, 10).split('-');
     return `${Number(day)}. ${Number(month)}. ${year}`;
   }
 
@@ -129,7 +148,18 @@ export class OrderList {
         q: this.searchText.trim() || null,
         clientId: this.clientId || null,
         mine: this.onlyMine ? 1 : null,
+        status: this.status,
+        createdFrom: this.createdFrom || null,
+        createdTo: this.createdTo || null,
       },
     });
   }
+}
+
+function parseStatus(value: string | null): OrderStatus | null {
+  return ORDER_STATUSES.find((status) => status === value) ?? null;
+}
+
+function parseIsoDate(value: string | null): string {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
 }

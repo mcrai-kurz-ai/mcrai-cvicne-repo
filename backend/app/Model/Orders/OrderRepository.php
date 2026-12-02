@@ -116,6 +116,19 @@ final class OrderRepository
 			$selection->where('orders.assigned_user_id', $query->assignedUserId);
 		}
 
+		if ($query->status !== null) {
+			$selection->where('orders.status', $query->status->value);
+		}
+
+		if ($query->createdFrom !== null) {
+			$selection->where('orders.created_at >= ?', $query->createdFrom);
+		}
+
+		if ($query->createdTo !== null) {
+			// created_at je DATETIME, horní mez zahrnuje celý den
+			$selection->where('orders.created_at < ?', $query->createdTo->modify('+1 day'));
+		}
+
 		return $selection;
 	}
 }

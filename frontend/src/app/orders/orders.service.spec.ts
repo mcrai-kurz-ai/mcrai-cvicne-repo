@@ -26,7 +26,28 @@ describe('OrdersService', () => {
     expect(req.request.params.get('q')).toBe('web');
     expect(req.request.params.has('clientId')).toBe(false);
     expect(req.request.params.has('assignedTo')).toBe(false);
+    expect(req.request.params.has('status')).toBe(false);
+    expect(req.request.params.has('createdFrom')).toBe(false);
+    expect(req.request.params.has('createdTo')).toBe(false);
     req.flush({ items: [], total: 0, page: 2, perPage: 20, pages: 0 });
+  });
+
+  it('sends status and created date range by the API contract', () => {
+    service
+      .list({
+        page: 1,
+        perPage: 20,
+        status: 'in_progress',
+        createdFrom: '2026-11-01',
+        createdTo: '2026-11-30',
+      })
+      .subscribe();
+
+    const req = http.expectOne((r) => r.url === '/api/orders');
+    expect(req.request.params.get('status')).toBe('in_progress');
+    expect(req.request.params.get('createdFrom')).toBe('2026-11-01');
+    expect(req.request.params.get('createdTo')).toBe('2026-11-30');
+    req.flush({ items: [], total: 0, page: 1, perPage: 20, pages: 0 });
   });
 
   it('unwraps notes from the response', () => {
