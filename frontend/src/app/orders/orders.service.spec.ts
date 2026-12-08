@@ -39,4 +39,23 @@ describe('OrdersService', () => {
 
     expect(texts).toEqual(['Ahoj']);
   });
+
+  it('exports CSV with filter params but without paging', () => {
+    let result: Blob | undefined;
+    service
+      .exportCsv({ page: 3, perPage: 50, q: 'web', clientId: 4, assignedTo: null })
+      .subscribe((blob) => (result = blob));
+
+    const req = http.expectOne((r) => r.url === '/api/orders/export');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.params.get('q')).toBe('web');
+    expect(req.request.params.get('clientId')).toBe('4');
+    expect(req.request.params.has('assignedTo')).toBe(false);
+    expect(req.request.params.has('page')).toBe(false);
+    expect(req.request.params.has('perPage')).toBe(false);
+    req.flush(new Blob(['a;b'], { type: 'text/csv' }));
+
+    expect(result?.size).toBe(3);
+  });
 });

@@ -15,7 +15,19 @@ export class OrdersService {
   private readonly http = inject(HttpClient);
 
   list(filter: OrderListFilter): Observable<OrderListResponse> {
-    let params = new HttpParams().set('page', filter.page).set('perPage', filter.perPage);
+    const params = this.filterParams(filter)
+      .set('page', filter.page)
+      .set('perPage', filter.perPage);
+    return this.http.get<OrderListResponse>('/api/orders', { params });
+  }
+
+  exportCsv(filter: OrderListFilter): Observable<Blob> {
+    const params = this.filterParams(filter);
+    return this.http.get('/api/orders/export', { params, responseType: 'blob' });
+  }
+
+  private filterParams(filter: OrderListFilter): HttpParams {
+    let params = new HttpParams();
     if (filter.q) {
       params = params.set('q', filter.q);
     }
@@ -25,7 +37,7 @@ export class OrdersService {
     if (filter.assignedTo) {
       params = params.set('assignedTo', filter.assignedTo);
     }
-    return this.http.get<OrderListResponse>('/api/orders', { params });
+    return params;
   }
 
   get(id: number): Observable<Order> {

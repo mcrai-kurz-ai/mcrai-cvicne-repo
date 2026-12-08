@@ -35,6 +35,8 @@ export class OrderList {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  protected readonly exporting = signal(false);
+
   protected searchText = '';
   protected clientId: number | null = null;
   protected onlyMine = false;
@@ -99,6 +101,26 @@ export class OrderList {
 
   protected changePerPage(perPage: number): void {
     this.filter.update((f) => ({ ...f, perPage, page: 1 }));
+  }
+
+  protected exportCsv(): void {
+    this.exporting.set(true);
+    this.error.set(null);
+    this.ordersService.exportCsv(this.filter()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `zakazky-${new Date().toLocaleDateString('sv-SE')}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.error.set('Export se nepodařil.');
+      },
+    });
   }
 
   protected statusLabel(status: OrderStatus): string {
