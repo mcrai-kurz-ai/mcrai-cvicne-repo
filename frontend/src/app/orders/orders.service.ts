@@ -10,22 +10,37 @@ import {
   OrderNote,
 } from './order.model';
 
+export type OrderExportFilter = Omit<OrderListFilter, 'page' | 'perPage'>;
+
+function filterParams(filter: OrderExportFilter): HttpParams {
+  let params = new HttpParams();
+  if (filter.q) {
+    params = params.set('q', filter.q);
+  }
+  if (filter.clientId) {
+    params = params.set('clientId', filter.clientId);
+  }
+  if (filter.assignedTo) {
+    params = params.set('assignedTo', filter.assignedTo);
+  }
+  return params;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OrdersService {
   private readonly http = inject(HttpClient);
 
   list(filter: OrderListFilter): Observable<OrderListResponse> {
-    let params = new HttpParams().set('page', filter.page).set('perPage', filter.perPage);
-    if (filter.q) {
-      params = params.set('q', filter.q);
-    }
-    if (filter.clientId) {
-      params = params.set('clientId', filter.clientId);
-    }
-    if (filter.assignedTo) {
-      params = params.set('assignedTo', filter.assignedTo);
-    }
+    const params = filterParams(filter).set('page', filter.page).set('perPage', filter.perPage);
     return this.http.get<OrderListResponse>('/api/orders', { params });
+  }
+
+  /** Zakázky odpovídající filtru jako soubor CSV (bez stránkování). */
+  exportCsv(filter: OrderExportFilter): Observable<Blob> {
+    return this.http.get('/api/orders/export', {
+      params: filterParams(filter),
+      responseType: 'blob',
+    });
   }
 
   get(id: number): Observable<Order> {

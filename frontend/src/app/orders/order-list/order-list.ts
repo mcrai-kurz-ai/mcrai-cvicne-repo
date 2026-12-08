@@ -7,7 +7,7 @@ import { ClientsService } from '../../clients/clients.service';
 import { AuthService } from '../../core/auth.service';
 import { Pagination } from '../../shared/pagination/pagination';
 import { Order, OrderListFilter, OrderListResponse, OrderStatus } from '../order.model';
-import { formatPrice, isOverdue } from '../order-utils';
+import { formatPrice, isOverdue, todayIso } from '../order-utils';
 import { OrdersService } from '../orders.service';
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
@@ -34,6 +34,8 @@ export class OrderList {
   protected readonly filter = signal<OrderListFilter>({ page: 1, perPage: 20 });
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
 
   protected searchText = '';
   protected clientId: number | null = null;
@@ -101,6 +103,22 @@ export class OrderList {
     this.filter.update((f) => ({ ...f, perPage, page: 1 }));
   }
 
+  protected exportCsv(): void {
+    const { q, clientId, assignedTo } = this.filter();
+    this.exporting.set(true);
+    this.exportError.set(null);
+    this.ordersService.exportCsv({ q, clientId, assignedTo }).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        downloadBlob(blob, `zakazky-${todayIso()}.csv`);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.exportError.set('Export se nepodařil.');
+      },
+    });
+  }
+
   protected statusLabel(status: OrderStatus): string {
     return STATUS_LABELS[status] ?? status;
   }
@@ -132,4 +150,13 @@ export class OrderList {
       },
     });
   }
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
