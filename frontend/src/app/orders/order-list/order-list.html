@@ -1,6 +1,11 @@
 <div class="page-header">
   <h1>Zakázky</h1>
-  <a class="btn primary" routerLink="/orders/new">Nová zakázka</a>
+  <div class="header-actions">
+    <button type="button" class="btn" (click)="exportCsv()" [disabled]="exporting()">
+      Exportovat CSV
+    </button>
+    <a class="btn primary" routerLink="/orders/new">Nová zakázka</a>
+  </div>
 </div>
 
 <form class="filters" (ngSubmit)="applyFilter()">

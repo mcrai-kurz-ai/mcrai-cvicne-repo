@@ -17,6 +17,22 @@ const STATUS_LABELS: Record<OrderStatus, string> = {
   cancelled: 'Zrušená',
 };
 
+/** Dnešní datum v lokálním čase ve tvaru RRRR-MM-DD (bez převodu na UTC). */
+function todayIso(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 @Component({
   selector: 'app-order-list',
   imports: [FormsModule, RouterLink, Pagination],
@@ -33,6 +49,7 @@ export class OrderList {
 
   protected readonly filter = signal<OrderListFilter>({ page: 1, perPage: 20 });
   protected readonly loading = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected searchText = '';
@@ -95,6 +112,21 @@ export class OrderList {
 
   protected changePage(page: number): void {
     this.navigate({ page });
+  }
+
+  protected exportCsv(): void {
+    this.exporting.set(true);
+    this.error.set(null);
+    this.ordersService.exportCsv(this.filter()).subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        downloadBlob(blob, `zakazky-${todayIso()}.csv`);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.error.set('Export se nepodařil.');
+      },
+    });
   }
 
   protected changePerPage(perPage: number): void {

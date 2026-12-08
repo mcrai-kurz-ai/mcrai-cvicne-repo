@@ -15,17 +15,18 @@ export class OrdersService {
   private readonly http = inject(HttpClient);
 
   list(filter: OrderListFilter): Observable<OrderListResponse> {
-    let params = new HttpParams().set('page', filter.page).set('perPage', filter.perPage);
-    if (filter.q) {
-      params = params.set('q', filter.q);
-    }
-    if (filter.clientId) {
-      params = params.set('clientId', filter.clientId);
-    }
-    if (filter.assignedTo) {
-      params = params.set('assignedTo', filter.assignedTo);
-    }
+    const params = this.filterParams(filter)
+      .set('page', filter.page)
+      .set('perPage', filter.perPage);
     return this.http.get<OrderListResponse>('/api/orders', { params });
+  }
+
+  /** CSV soubor se zakázkami odpovídajícími filtru (bez stránkování). */
+  exportCsv(filter: OrderListFilter): Observable<Blob> {
+    return this.http.get('/api/orders/export', {
+      params: this.filterParams(filter),
+      responseType: 'blob',
+    });
   }
 
   get(id: number): Observable<Order> {
@@ -54,5 +55,19 @@ export class OrdersService {
     return this.http
       .get<{ items: EntityRef[] }>('/api/users')
       .pipe(map((response) => response.items));
+  }
+
+  private filterParams(filter: OrderListFilter): HttpParams {
+    let params = new HttpParams();
+    if (filter.q) {
+      params = params.set('q', filter.q);
+    }
+    if (filter.clientId) {
+      params = params.set('clientId', filter.clientId);
+    }
+    if (filter.assignedTo) {
+      params = params.set('assignedTo', filter.assignedTo);
+    }
+    return params;
   }
 }
