@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(docker compose exec backend composer test *)",
+      "Bash(docker compose exec backend composer phpstan *)",
+      "Bash(docker compose exec backend vendor/bin/tester *)",
+      "Bash(docker compose exec frontend npm test *)",
+      "Bash(docker compose exec frontend npm run lint *)",
+      "Bash(docker compose exec frontend npm run format *)",
+      "Bash(docker compose exec frontend npm run format:check *)",
+      "Bash(docker compose ps *)",
+      "Bash(docker compose logs *)",
+      "PowerShell(docker compose exec backend composer test *)",
+      "PowerShell(docker compose exec backend composer phpstan *)",
+      "PowerShell(docker compose exec backend vendor/bin/tester *)",
+      "PowerShell(docker compose exec frontend npm test *)",
+      "PowerShell(docker compose exec frontend npm run lint *)",
+      "PowerShell(docker compose exec frontend npm run format *)",
+      "PowerShell(docker compose exec frontend npm run format:check *)",
+      "PowerShell(docker compose ps *)",
+      "PowerShell(docker compose logs *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(docker compose down *)",
+      "Bash(docker compose exec backend composer require *)",
+      "Bash(docker compose exec frontend npm install *)",
+      "PowerShell(git push *)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(docker compose down *)",
+      "PowerShell(docker compose exec backend composer require *)",
+      "PowerShell(docker compose exec frontend npm install *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/config/local.neon)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "PowerShell(git push --force *)",
+      "PowerShell(git push -f *)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  }
+}
